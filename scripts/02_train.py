@@ -11,7 +11,7 @@ from src.config import NUM_CLASSES, NUM_LAYERS, SEED, get_args
 from src.metrics import confusion_matrix, mean_iou
 
 # Every layer tries the same settings.
-LEARNING_RATES = [1e-4, 1e-3, 1e-2]
+LEARNING_RATES = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 WEIGHT_DECAYS = [0.0, 0.1]
 EPOCHS = 20
 BATCH_SIZE = 1024
