@@ -4,7 +4,51 @@
 
 Course project based on [DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193).
 
-> Status: the quick run works on Colab. The full run has not been done yet, so there are no results to report.
+> Status: the full run with `norm=True` is done. The run without the final LayerNorm (`--no-norm`) is still to do.
+
+## Results
+
+**On this benchmark, the best layer does not change: layer 12, the last one, is the best layer in all 7 conditions.** Layer 11 is second every time.
+
+Full run with the final LayerNorm (`norm=True`), on the 1,449 images of VOC val. Scores are mIoU in %, gaps are in mIoU points, and brackets are 95% bootstrap intervals.
+
+| Condition | Layer 12 | Layer 11 | Gap (layer 12 - layer 11) | Clean mIoU kept by layer 12 |
+|---|---|---|---|---|
+| Clean | 78.6 [77.3, 79.7] | 66.0 | 12.6 [11.7, 13.6] | 100.0% |
+| Noise, sigma 0.08 | 77.4 [76.1, 78.7] | 63.7 | 13.7 [12.6, 14.6] | 98.5% |
+| Noise, sigma 0.12 | 75.7 [74.4, 77.1] | 61.1 | 14.7 [13.6, 15.8] | 96.3% |
+| Noise, sigma 0.18 | 70.2 [68.5, 71.7] | 54.1 | 16.2 [14.9, 17.5] | 89.3% |
+| Blur, sigma 1 px | 78.4 [77.2, 79.6] | 65.8 | 12.6 [11.7, 13.6] | 99.8% |
+| Blur, sigma 2 px | 78.1 [76.8, 79.2] | 65.5 | 12.6 [11.6, 13.5] | 99.4% |
+| Blur, sigma 4 px | 73.9 [72.4, 75.2] | 60.2 | 13.7 [12.5, 14.7] | 94.0% |
+
+- **The lead of layer 12 is clear.** The interval of the gap is above 0 in every condition. The gap grows from 12.6 points on clean images to 16.2 under the strongest noise.
+- **Early and middle layers suffer most.** Under the strongest noise, layer 5 keeps only 18.5% of its clean mIoU, while layer 12 keeps 89.3%. Under the strongest blur, layer 3 keeps 29.5% and layer 12 keeps 94.0%.
+- **Light blur has almost no effect on late layers.** At sigma 1 px, layers 10, 11 and 12 each keep more than 99.7% of their clean mIoU.
+
+**Main caveat:** the final LayerNorm was trained for layer 12, so applying it to every layer may favor layer 12. The same run with `--no-norm` has not been done yet.
+
+### mIoU of each layer under each condition
+
+<img src="results/full_norm/heatmap.png" width="600" alt="Heatmap of test mIoU for 12 layers and 7 conditions. Layer 12 has the highest score in every column.">
+
+### Clean and corrupted images, layer by layer
+
+<img src="results/full_norm/curves.png" width="700" alt="Test mIoU per layer for clean, noisy and blurred images. Every curve peaks at layer 12.">
+
+### Share of the clean mIoU kept by each layer
+
+A layer can keep a large share of a very low score, so read this figure together with the heatmap.
+
+<img src="results/full_norm/retained.png" width="700" alt="Share of its clean mIoU that each layer keeps under noise and blur. Late layers keep the most.">
+
+### Patch features (PCA)
+
+One test image. For each layer, the three main directions of the clean features are shown as red, green and blue, and the same directions are used for the corrupted images. Compare colors from top to bottom, not between layers.
+
+<img src="results/full_norm/pca.png" width="900" alt="PCA colors of patch features at layers 3, 6, 9 and 12 for a clean, a noisy and a blurred image of a car.">
+
+All tables are in `results/full_norm/`. `results/run_info.txt` lists the code and package versions of the Colab sessions; the full run is the last entry.
 
 ## Method
 
@@ -64,6 +108,7 @@ Each run writes to its own folder, for example `results/full_norm/`.
 | `miou_test_with_ci.csv` | the same scores with 95% intervals |
 | `best_layers.csv` | best layer for each condition, and its gap with the best clean layer |
 | `runner_up.csv` | gap between the best and second best layers for each condition (both chosen on held-out images) |
+| `hyperparameter_search.csv` | held-out patch mIoU of every setting tried for each head |
 | `retained_test.csv` | share of its own clean mIoU that each layer keeps under each condition |
 | `retained_test_with_ci.csv` | the same shares with 95% intervals |
 | `heatmap`, `curves`, `retained`, `pca` | poster figures (PDF and 300 dpi PNG) |
@@ -81,6 +126,7 @@ Each run writes to its own folder, for example `results/full_norm/`.
 
 ## Limitations
 
+- **Final LayerNorm.** All reported results apply DINOv2's final LayerNorm to every layer, which may favor layer 12.
 - **Pretraining overlap.** VOC 2012 segmentation images were used to retrieve part of DINOv2's pretraining data (tables 15 and 18 of the paper). Absolute scores may be optimistic.
 - **Limited corruptions.** Only noise and blur are tested, and blur is also one of DINOv2's training augmentations.
 - **One model, one dataset.** Results may not transfer to larger models or other data.
