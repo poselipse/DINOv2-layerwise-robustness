@@ -4,7 +4,7 @@
 
 Course project based on [DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193).
 
-> Status: the code runs end to end on 10 images. The full run has not been done yet, so there are no results to report.
+> Status: the quick run works on Colab. The full run has not been done yet, so there are no results to report.
 
 ## Method
 
@@ -63,7 +63,10 @@ Each run writes to its own folder, for example `results/full_norm/`.
 | `miou_test.csv` | mIoU for each layer (rows) and condition (columns) |
 | `miou_test_with_ci.csv` | the same scores with 95% intervals |
 | `best_layers.csv` | best layer for each condition, and its gap with the best clean layer |
-| `heatmap`, `curves`, `pca` | poster figures (PDF and 300 dpi PNG) |
+| `runner_up.csv` | gap between the best and second best layers for each condition (both chosen on held-out images) |
+| `retained_test.csv` | share of its own clean mIoU that each layer keeps under each condition |
+| `retained_test_with_ci.csv` | the same shares with 95% intervals |
+| `heatmap`, `curves`, `retained`, `pca` | poster figures (PDF and 300 dpi PNG) |
 
 ## Code
 
