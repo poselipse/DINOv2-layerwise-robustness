@@ -39,7 +39,7 @@ def main():
     train_labels = train["labels"].to(args.device)
     held_out_labels = held_out["labels"].to(args.device)
 
-    heads, search = [], []
+    heads, search, edge_layers = [], [], []
     for layer in range(NUM_LAYERS):
         x_train = train["features"][layer].float().to(args.device)
         x_held_out = held_out["features"][layer].float().to(args.device)
@@ -58,16 +58,23 @@ def main():
                 search.append({"layer": layer + 1, "lr": lr, "weight_decay": weight_decay,
                                "held_out_patch_miou": score})
                 if score > best_score:
-                    best_score = score
+                    best_score, best_lr = score, lr
                     best = {"mean": mean, "std": std,
                             "weight": head.weight.detach(), "bias": head.bias.detach()}
         heads.append(best)
-        print(f"layer {layer + 1:2d}: best held-out patch mIoU {best_score:.3f}")
+        if best_lr in (min(LEARNING_RATES), max(LEARNING_RATES)):
+            edge_layers.append(layer + 1)
+        print(f"layer {layer + 1:2d}: best held-out patch mIoU {best_score:.3f} (lr {best_lr})")
 
     # Stack the 12 heads: for example "weight" has shape (12, 21, 384).
     stacked = {key: torch.stack([head[key] for head in heads]).cpu() for key in heads[0]}
     torch.save(stacked, args.out_dir / "heads.pt")
     pd.DataFrame(search).to_csv(args.out_dir / "hyperparameter_search.csv", index=False)
+
+    # At the edge of the grid, an even smaller or larger value could be better.
+    if edge_layers:
+        print(f"WARNING: the best learning rate is at the edge of {LEARNING_RATES} "
+              f"for layers {edge_layers}. Widen the grid for ALL layers and train again.")
 
 
 if __name__ == "__main__":
