@@ -1,2 +1,85 @@
-# DINOv2
-Learning Robust Visual Features  without Supervision
+# DINOv2 layer-wise robustness
+
+**Does the best DINOv2 layer for local (patch) features change when images are corrupted?**
+
+Course project based on [DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193).
+
+> Status: the code runs end to end on 10 images. The full run has not been done yet, so there are no results to report.
+
+## Method
+
+1. A frozen DINOv2 ViT-S/14 turns each 448 x 448 image into 32 x 32 patch features, at each of its 12 layers.
+2. For each layer, a linear head learns to predict the class of a patch, on **clean** Pascal VOC 2012 images only.
+3. The 12 heads are tested on clean images, Gaussian noise (sigma 0.08, 0.12, 0.18 on the [0, 1] scale) and Gaussian blur (sigma 1, 2, 4 px).
+4. The score is the pixel-level mIoU, with 95% bootstrap intervals over images.
+
+| Images | From | Used for |
+|---|---|---|
+| train (1,171) | 80% of VOC train | training the heads |
+| held-out (293) | 20% of VOC train | choosing hyperparameters (clean images) and the best layer for each condition |
+| test (1,449) | VOC val | final scores only |
+
+To answer the question, we compare the best layer under each corruption with the best layer on clean images, using a paired bootstrap on the test images. If the interval of the gap contains 0, we cannot say that one layer is better than the other.
+
+## Run it
+
+### On Colab (GPU): quick and full runs
+
+Open `notebooks/colab.ipynb` in Colab and follow the steps. Results are saved to Google Drive.
+
+### On an Intel Mac (CPU): code check on 10 images
+
+```bash
+uv venv --python 3.12 .venv
+source .venv/bin/activate
+uv pip install -r requirements-local.txt
+export SSL_CERT_FILE=$(python -m certifi)   # needed with Python from python.org
+
+python -m scripts.01_extract --smoke
+python -m scripts.02_train --smoke
+python -m scripts.03_evaluate --smoke
+python -m scripts.04_figures --smoke
+```
+
+The first command downloads VOC 2012 (2 GB).
+
+### Options
+
+| Option | Effect |
+|---|---|
+| `--smoke` | 6 train and 4 test images, code check only |
+| `--quick` | 200 train and 100 test images, pipeline check only |
+| (none) | all images |
+| `--no-norm` | do not apply DINOv2's final LayerNorm to the features |
+
+Use the same options for the four scripts.
+
+## Outputs
+
+Each run writes to its own folder, for example `results/full_norm/`.
+
+| File | Content |
+|---|---|
+| `miou_test.csv` | mIoU for each layer (rows) and condition (columns) |
+| `miou_test_with_ci.csv` | the same scores with 95% intervals |
+| `best_layers.csv` | best layer for each condition, and its gap with the best clean layer |
+| `heatmap`, `curves`, `pca` | poster figures (PDF and 300 dpi PNG) |
+
+## Code
+
+| File | Role |
+|---|---|
+| `src/config.py` | settings and command-line options |
+| `src/data.py` | VOC images, splits and patch labels |
+| `src/corruptions.py` | Gaussian noise and blur |
+| `src/model.py` | frozen DINOv2 and its 12 layers of features |
+| `src/metrics.py` | confusion matrix, mIoU and bootstrap |
+| `scripts/01_extract.py` to `04_figures.py` | the four steps, in order |
+
+## Limitations
+
+- **Pretraining overlap.** VOC 2012 segmentation images were used to retrieve part of DINOv2's pretraining data (tables 15 and 18 of the paper). Absolute scores may be optimistic.
+- **Limited corruptions.** Only noise and blur are tested, and blur is also one of DINOv2's training augmentations.
+- **One model, one dataset.** Results may not transfer to larger models or other data.
+- **Linear heads trained on clean images.** We measure what stays linearly readable under corruption, not all the information in a layer.
+- **Single seed.** The intervals reflect the choice of test images, not the variability of head training.
