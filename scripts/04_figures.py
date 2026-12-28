@@ -79,21 +79,24 @@ def plot_heatmap(args):
     save(fig, args, "heatmap")
 
 
-def plot_curves(args):
-    """mIoU per layer: clean vs noise (left), clean vs blur (right)."""
-    table = pd.read_csv(args.out_dir / "miou_test_with_ci.csv")
+def plot_curves(args, csv_name, column, ylabel, name, show_clean):
+    """One value per layer: noise (left) and blur (right), with 95% intervals."""
+    table = pd.read_csv(args.out_dir / csv_name)
 
     def draw(ax, condition, color, label):
         rows = table[table["condition"] == condition]
         ax.fill_between(rows["layer"], 100 * rows["ci_low"], 100 * rows["ci_high"],
                         color=color, alpha=0.12, linewidth=0)
-        ax.plot(rows["layer"], 100 * rows["miou"], color=color, label=label,
+        ax.plot(rows["layer"], 100 * rows[column], color=color, label=label,
                 linewidth=4, marker="o", markersize=11, markeredgecolor="white")
 
     fig, axes = plt.subplots(1, 2, figsize=(270 * MM, 210 * MM), sharey=True)
     for ax, kind, title, unit in [(axes[0], "noise", "Gaussian noise", ""),
                                   (axes[1], "blur", "Gaussian blur", " px")]:
-        draw(ax, "clean", INK, "Clean")
+        if show_clean:
+            draw(ax, "clean", INK, "Clean")
+        else:  # the clean score is 100% by definition: a reference line is enough
+            ax.axhline(100, color=GRAY, linewidth=3, linestyle="--", label="Clean = 100%")
         severities = [(c, sigma) for c, (k, sigma) in CONDITIONS.items() if k == kind]
         for (condition, sigma), color in zip(severities, SEVERITY_COLORS):
             draw(ax, condition, color, f"σ = {sigma}{unit}")
@@ -103,8 +106,8 @@ def plot_curves(args):
         ax.grid(axis="y", color=GRID)
         ax.set_axisbelow(True)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), frameon=False)
-    axes[0].set_ylabel("Test mIoU (%), 95% CI")
-    save(fig, args, "curves")
+    axes[0].set_ylabel(ylabel)
+    save(fig, args, name)
 
 
 def pca_colors(clean, others):
@@ -152,7 +155,10 @@ def plot_pca(args):
 def main():
     args = get_args()
     plot_heatmap(args)
-    plot_curves(args)
+    plot_curves(args, "miou_test_with_ci.csv", "miou",
+                "Test mIoU (%), 95% CI", "curves", show_clean=True)
+    plot_curves(args, "retained_test_with_ci.csv", "retained",
+                "Clean mIoU kept (%), 95% CI", "retained", show_clean=False)
     plot_pca(args)
 
 
