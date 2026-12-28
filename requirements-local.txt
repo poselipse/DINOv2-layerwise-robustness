@@ -6,3 +6,4 @@ numpy<2
 pandas
 matplotlib
 pillow
+certifi  # HTTPS certificates, missing from the python.org install on macOS
