@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project: never commit data, features, weights or raw evaluation files
+/data/
+/cache/
+/results/smoke*/
+*.pt
+*.pth
+*.npz
+*.npy
+*.tar
+.DS_Store

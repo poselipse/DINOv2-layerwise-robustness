@@ -1,0 +1,8 @@
+# Local install only (Intel Mac, CPU). Do NOT install this on Colab: keep its preinstalled versions.
+# torch 2.2.2 is the last release with Intel Mac wheels; torchvision 0.17.2 is its matching version.
+torch==2.2.2
+torchvision==0.17.2
+numpy<2
+pandas
+matplotlib
+pillow
